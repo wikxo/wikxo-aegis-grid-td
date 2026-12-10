@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AEGIS GRID // Tactical Tower Defense</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- Top HUD -->
+    <header class="hud-bar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <h1>AEGIS<span>GRID</span></h1>
+      </div>
+
+      <div class="stats-group">
+        <div class="stat-pill gold" title="Gold">
+          <span class="label">GOLD</span>
+          <span id="hud-gold">200</span>
+        </div>
+        <div class="stat-pill lives" title="Core Integrity">
+          <span class="label">CORE HP</span>
+          <span id="hud-lives">20</span>
+        </div>
+        <div class="stat-pill wave" title="Current Wave">
+          <span class="label">WAVE</span>
+          <span id="hud-wave">0 / 15</span>
+        </div>
+        <div class="stat-pill score" title="Score">
+          <span class="label">SCORE</span>
+          <span id="hud-score">0</span>
+        </div>
+      </div>
+
+      <div class="controls-group">
+        <button id="btn-next-wave" class="btn btn-accent">Start Wave 1</button>
+        <button id="btn-speed" class="btn" title="Toggle Game Speed">1x</button>
+        <button id="btn-pause" class="btn" title="Pause Game (Space)">Pause</button>
+        <button id="btn-mute" class="btn" title="Toggle Audio">SFX: ON</button>
+        <button id="btn-menu" class="btn" title="Return to Sector Menu">Menu</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <div class="canvas-wrapper">
+        <canvas id="game-canvas" width="960" height="576"></canvas>
+        <div id="banner-toast" class="banner-toast hidden">WAVE 1 INCOMING</div>
+      </div>
+
+      <!-- Right Sidebar: Build Menu & Tower Inspector -->
+      <aside class="sidebar">
+        <section class="panel">
+          <div class="panel-header">
+            <h2>DEPLOY TURRETS</h2>
+            <span class="hint">Keys [1-4] • Right-click cancel</span>
+          </div>
+          <div id="tower-shop" class="tower-shop">
+            <!-- Populated dynamically from TOWER_TYPES -->
+          </div>
+        </section>
+
+        <!-- Tower Inspector (Shown when a placed tower is selected) -->
+        <section id="inspector-panel" class="panel inspector hidden">
+          <div class="panel-header">
+            <h2 id="insp-title">Blaster Turret</h2>
+            <span id="insp-level" class="badge">LVL 1</span>
+          </div>
+
+          <div class="insp-stats">
+            <div class="insp-row">
+              <span>Damage</span>
+              <strong id="insp-dmg">18</strong>
+            </div>
+            <div class="insp-row">
+              <span>Fire Rate</span>
+              <strong id="insp-rate">2.5 /s</strong>
+            </div>
+            <div class="insp-row">
+              <span>Range</span>
+              <strong id="insp-range">135</strong>
+            </div>
+            <div class="insp-row">
+              <span>Special</span>
+              <strong id="insp-special">Kinetic</strong>
+            </div>
+          </div>
+
+          <div class="priority-box">
+            <span class="sub-label">TARGET PRIORITY</span>
+            <div class="priority-btns">
+              <button data-prio="first" class="prio-btn active">First</button>
+              <button data-prio="closest" class="prio-btn">Closest</button>
+              <button data-prio="strongest" class="prio-btn">Strongest</button>
+            </div>
+          </div>
+
+          <div class="insp-actions">
+            <button id="btn-upgrade" class="btn btn-upgrade">
+              Upgrade (<span id="insp-upg-cost">$75</span>)
+            </button>
+            <button id="btn-sell" class="btn btn-danger">
+              Sell (+<span id="insp-sell-val">$42</span>)
+            </button>
+          </div>
+        </section>
+
+        <!-- Wave Intel Box -->
+        <section id="intel-panel" class="panel intel-panel">
+          <div class="panel-header">
+            <h2>TACTICAL INTEL</h2>
+          </div>
+          <p id="intel-text">Select a turret above and click any open grid tile to deploy defenses.</p>
+          <div class="highscore-bar">
+            <span>High Score: <strong id="hud-highscore">0</strong></span>
+            <span>Tech Shards: <strong id="hud-shards">0</strong></span>
+          </div>
+        </section>
+      </aside>
+    </main>
+
+    <!-- Start / Sector Select & Meta Upgrades Modal -->
+    <div id="modal-start" class="modal-overlay">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2>AEGIS GRID // COMMAND DECK</h2>
+          <p>Procedural Tactical Defense • 15 Escalating Waves • Persistent Tech Lab</p>
+        </div>
+
+        <div class="modal-columns">
+          <div class="modal-col">
+            <h3>SELECT SECTOR</h3>
+            <div id="map-list" class="map-list"></div>
+          </div>
+
+          <div class="modal-col">
+            <div class="lab-header">
+              <h3>TECH LAB UPGRADES</h3>
+              <span class="shard-pill">Shards: <strong id="lab-shards">0</strong></span>
+            </div>
+            <p class="lab-desc">Earn Tech Shards by clearing waves to permanently boost your command core.</p>
+            <div id="meta-list" class="meta-list"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- End Game (Victory / Defeat) Modal -->
+    <div id="modal-end" class="modal-overlay hidden">
+      <div class="modal-card modal-small">
+        <h2 id="end-title">SECTOR SECURED</h2>
+        <p id="end-subtitle">All hostile waves neutralized.</p>
+        <div class="end-stats">
+          <div><span>Final Score</span><strong id="end-score">0</strong></div>
+          <div><span>Waves Cleared</span><strong id="end-waves">15 / 15</strong></div>
+          <div><span>Shards Earned</span><strong id="end-shards">+15</strong></div>
+        </div>
+        <div class="end-actions">
+          <button id="btn-retry" class="btn btn-accent">Play Again</button>
+          <button id="btn-end-menu" class="btn">Command Deck</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
